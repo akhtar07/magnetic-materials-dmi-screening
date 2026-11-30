@@ -283,7 +283,7 @@ minimize 0.0 {ftol} {maxiter} {maxiter}"""
 
 LANGEVIN_BLOCK = """fix f2 all langevin/spin 0.00001 {alpha} 123456
 fix f3 all nve/spin lattice frozen
-dump d1 all custom {nevery} traj.dump id type x y z c_outsp[1] c_outsp[2] c_outsp[3] c_outsp[4]
+{traj}
 run {nsteps}
 undump d1"""
 
@@ -315,11 +315,23 @@ def build(name, D=None, box_l=40.0, root=None):
     return meta
 
 
+def traj_block(meta, nevery, radius=None):
+    if radius is None:
+        return f"dump d1 all custom {nevery} traj.dump id type x y z c_outsp[1] c_outsp[2] c_outsp[3] c_outsp[4]"
+    xc, yc = meta["Lx"] / 2, meta["Ly"] / 2
+    return (f"region core cylinder z {xc:.3f} {yc:.3f} {radius:.1f} INF INF units box\n"
+            f"group core region core\n"
+            f"dump d1 core custom {nevery} traj.dump.gz id x y c_outsp[1] c_outsp[2] c_outsp[3]\n"
+            f"dump_modify d1 sort id format float %.4f")
+
+
 def relax_input(meta, pt, data, dump, mode="min", dt=0.001, ftol=1e-9, maxiter=200000,
-                alpha=1.0, nsteps=1000000, nevery=50000):
+                alpha=1.0, nsteps=1000000, nevery=50000, traj_radius=None):
+    """traj_radius (A): dump only the disc of that radius about the box centre, gzipped, every `nevery`
+    steps (x, y, spin direction) -- a full-film dump every few thousand steps does not fit on disk."""
     pair = pair_block(meta["alpha"], meta["gamma"], meta["delta"], meta["rc_exchange"], meta["D_eV"], meta["rc_dmi"])
     blk = (MIN_BLOCK.format(ftol=ftol, maxiter=maxiter) if mode == "min"
-           else LANGEVIN_BLOCK.format(alpha=alpha, nevery=nevery, nsteps=nsteps))
+           else LANGEVIN_BLOCK.format(alpha=alpha, nsteps=nsteps, traj=traj_block(meta, nevery, traj_radius)))
     return RELAX.format(name=meta["material"], data=data, dump=dump, pair=pair, relax=blk, dt=dt, **pt)
 
 

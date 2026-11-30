@@ -17,7 +17,7 @@ E_Z = -2 sp muB B sum m_z (muB = 5.78901e-5 eV/T, the LAMMPS value), E_K = -K su
 checked against f_f1. Delta_E_X follows the reference: E_X(K) - E_X(K = 0) of the skyrmion state at the
 same B; E_X(sky) - E_X(FM) is written as well.
 
-Usage: python -I full_analysis.py <material>
+Usage: python -I full_analysis.py <material> [scan_dir]   (scan_400k -> analysis_400k/, scan_results_400k.csv)
 """
 import csv
 import json
@@ -75,17 +75,19 @@ class Point:
 
 def main():
     name = sys.argv[1]
+    scan_dir = sys.argv[2] if len(sys.argv) > 2 else "scan"
+    sfx = "" if scan_dir == "scan" else "_" + scan_dir.removeprefix("scan_")
     root = HERE / "runs" / name
     meta = json.loads((root / "model.json").read_text())
     l, lr, a, sp = meta["l_A"], meta["ref_l_A"], meta["a"], meta["sp"]
     sc = l / lr                                 # bin / window scale factor vs the reference
-    out = root / "analysis"
+    out = root / f"analysis{sfx}"
     nx = int(round(meta["Lx"] / a))
     tri = af.triangles_triangular(nx, meta["N"] // nx)
-    res = {r["B_ref_T"] + "|" + r["K_ref_eV"]: r for r in csv.DictReader(open(root / "scan_results.csv"))}
+    res = {r["B_ref_T"] + "|" + r["K_ref_eV"]: r for r in csv.DictReader(open(root / f"scan_results{sfx}.csv"))}
 
     pts = []
-    for wd in sorted((root / "scan").iterdir()):
+    for wd in sorted((root / scan_dir).iterdir()):
         if (wd / "final.dump").exists():
             pts.append(Point(wd, meta, tri))
     pts.sort(key=lambda p: (p.B, p.K))

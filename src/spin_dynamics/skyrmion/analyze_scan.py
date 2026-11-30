@@ -1,8 +1,9 @@
 """Collect a finished (or partial) B x K scan into a CSV and the reference-style plots:
 DeltaE vs K, 1/Delta^2 vs K, R and Delta vs K, R_Q90/Delta and R_Q85/Delta vs R/Delta.
 
-Usage: python -I analyze_scan.py <material>
-Writes runs/<material>/scan_results.csv and runs/<material>/plots/*.png.
+Usage: python -I analyze_scan.py <material> [scan_dir]
+Writes runs/<material>/scan_results<sfx>.csv and runs/<material>/plots<sfx>/*.png, where sfx is
+"" for scan_dir = scan and "_400k" for scan_400k.
 Every point is gated (reversed core, |Q| = 1, round, fit R^2 >= 0.99, saturated edge); points that
 fail are kept in the CSV with gate_ok = False and plotted as open markers, never silently dropped.
 """
@@ -21,6 +22,10 @@ sys.path.insert(0, str(HERE))
 import analyze_film as af  # noqa: E402
 
 
+def suffix(scan_dir):
+    return "" if scan_dir == "scan" else "_" + scan_dir.removeprefix("scan_")
+
+
 def stationary(log, frac=0.1):
     """Spread of PE over the last `frac` of thermo rows, eV (convergence indicator)."""
     rows, take = [], False
@@ -37,6 +42,8 @@ def stationary(log, frac=0.1):
 
 def main():
     name = sys.argv[1]
+    scan_dir = sys.argv[2] if len(sys.argv) > 2 else "scan"
+    sfx = suffix(scan_dir)
     root = HERE / "runs" / name
     meta = json.loads((root / "model.json").read_text())
     l, lr = meta["l_A"], meta["ref_l_A"]
@@ -44,7 +51,7 @@ def main():
     nx = int(round(Lx / meta["a"]))
     tri = af.triangles_triangular(nx, N // nx)
     out = []
-    for wd in sorted((root / "scan").iterdir()):
+    for wd in sorted((root / scan_dir).iterdir()):
         if not all((wd / f).exists() for f in ("final.dump", "log.relax", "log.fm", "point.json")):
             continue
         pt = json.loads((wd / "point.json").read_text())
@@ -71,15 +78,15 @@ def main():
         row["dE_over_unit"] = row["dE_eV"] / (0.75 * meta["J_eV"] * 2 / np.sqrt(3))  # A_s / Omega (triangular)
         out.append(row)
     keys = list(dict.fromkeys(k for r in out for k in r))
-    with open(root / "scan_results.csv", "w", newline="") as f:
+    with open(root / f"scan_results{sfx}.csv", "w", newline="") as f:
         w = csv.DictWriter(f, keys); w.writeheader(); w.writerows(out)
-    print(f"{len(out)} points -> {root / 'scan_results.csv'}; gate failures: "
+    print(f"{len(out)} points -> {root / f'scan_results{sfx}.csv'}; gate failures: "
           f"{[(r['B_ref_T'], r['K_ref_eV'], r['gate_failed']) for r in out if not r['gate_ok']]}")
-    plots(root, out, meta)
+    plots(root, out, meta, sfx)
 
 
-def plots(root, rows, meta):
-    pd = root / "plots"; pd.mkdir(exist_ok=True)
+def plots(root, rows, meta, sfx=""):
+    pd = root / f"plots{sfx}"; pd.mkdir(exist_ok=True)
     Bs = sorted({r["B_ref_T"] for r in rows})
     col = dict(zip(Bs, plt.cm.viridis(np.linspace(0, 0.85, len(Bs)))))
 

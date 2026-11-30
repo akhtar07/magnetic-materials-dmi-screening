@@ -1,11 +1,12 @@
 """Skyrmion movies from LAMMPS spin dumps.
 
-  relax <dir>       frames.dump written every N steps (central disc of the film) -> relaxation movie
-  sweep <material> <B_ref>   final.dump of every K at one field -> movie stepping through K
+  relax <dir> [view_nm]      frames.dump / traj.dump.gz (central disc of the film) -> relaxation movie
+  sweep <material> <B_ref> [scan_dir]   final.dump of every K at one field -> movie stepping through K
 
 Left panel: m_z map (red up, blue down) with the in-plane spin arrows on a coarse grid.
 Right panel: radial m_z profile about the (1 - m_z)-weighted centre with the tanh fit (R, Delta).
 """
+import gzip
 import json
 import sys
 from pathlib import Path
@@ -27,7 +28,7 @@ BIG = 4000.0  # cropped frames (radius <= 700 A) are not periodic; finite L keep
 
 def read_frames(path, cols=("x", "y", "c_outsp[1]", "c_outsp[2]", "c_outsp[3]")):
     """Yield (step, pos, unit spins) for every frame of a (sorted) custom dump."""
-    with open(path) as f:
+    with (gzip.open(path, "rt") if str(path).endswith(".gz") else open(path)) as f:
         while True:
             l = f.readline()
             if not l:
@@ -97,7 +98,7 @@ class Movie:
         self.w.finish(); plt.close(self.fig)
 
 
-def relax(d):
+def relax(d, view=30.0):
     d = Path(d).resolve()
     meta = json.loads((d.parents[1] / "model.json").read_text())
     l, lr = meta["l_A"], meta["ref_l_A"]
@@ -106,20 +107,22 @@ def relax(d):
     B = float(txt.split("zeeman")[1].split()[0]); K = float(txt.split("anisotropy")[1].split()[0])
     title = (f"{meta['material']} ({meta['formula']}): Néel skyrmion relaxing from the R = 5l seed\n"
              f"B = {B*1e3:.2f} mT, K = {K*1e6:.2f} μeV, α = 1 Langevin")
-    mv = Movie(str(d / "skyrmion_relax.mp4"), l, 30.0, title, fps=15)
-    for step, pos, s in read_frames(d / "frames.dump"):
+    mv = Movie(str(d / "skyrmion_relax.mp4"), l, view, title, fps=15)
+    fr = d / "traj.dump.gz" if (d / "traj.dump.gz").exists() else d / "frames.dump"
+    for step, pos, s in read_frames(fr):
         mv.frame(pos, s, f"t = {step*dt/1000:.2f} ns  (step {step})", 0.5 * l / lr)
     mv.close()
     print(d / "skyrmion_relax.mp4")
 
 
-def sweep(name, Bref):
+def sweep(name, Bref, scan_dir="scan"):
     root = HERE / "runs" / name
     meta = json.loads((root / "model.json").read_text())
     l, lr = meta["l_A"], meta["ref_l_A"]
-    pts = sorted([json.loads(p.read_text()) | {"dir": p.parent} for p in (root / "scan").glob("*/point.json")
+    pts = sorted([json.loads(p.read_text()) | {"dir": p.parent} for p in (root / scan_dir).glob("*/point.json")
                   if abs(json.loads(p.read_text())["B_ref"] - Bref) < 1e-9], key=lambda p: p["K_ref"])
-    out = root / "video" / f"skyrmion_K_sweep_B{Bref:.1f}.mp4"
+    sfx = "" if scan_dir == "scan" else "_" + scan_dir.removeprefix("scan_")
+    out = root / f"video{sfx}" / f"skyrmion_K_sweep_B{Bref:.1f}.mp4"
     out.parent.mkdir(exist_ok=True)
     title = (f"{meta['material']} ({meta['formula']}): relaxed skyrmion vs anisotropy, "
              f"B = {pts[0]['B']*1e3:.2f} mT (reference {Bref} T)")
@@ -134,4 +137,5 @@ def sweep(name, Bref):
 
 
 if __name__ == "__main__":
-    {"relax": lambda: relax(sys.argv[2]), "sweep": lambda: sweep(sys.argv[2], float(sys.argv[3]))}[sys.argv[1]]()
+    {"relax": lambda: relax(sys.argv[2], *map(float, sys.argv[3:4])),
+     "sweep": lambda: sweep(sys.argv[2], float(sys.argv[3]), *sys.argv[4:5])}[sys.argv[1]]()
