@@ -81,7 +81,7 @@ def main():
     meta = json.loads((root / "model.json").read_text())
     l, lr, a, sp = meta["l_A"], meta["ref_l_A"], meta["a"], meta["sp"]
     sc = l / lr                                 # bin / window scale factor vs the reference
-    out = root / f"analysis{sfx}"
+    out = root / f"analysis{sfx}"; out.mkdir(exist_ok=True)
     nx = int(round(meta["Lx"] / a))
     tri = af.triangles_triangular(nx, meta["N"] // nx)
     res = {r["B_ref_T"] + "|" + r["K_ref_eV"]: r for r in csv.DictReader(open(root / f"scan_results{sfx}.csv"))}
@@ -91,6 +91,16 @@ def main():
         if (wd / "final.dump").exists():
             pts.append(Point(wd, meta, tri))
     pts.sort(key=lambda p: (p.B, p.K))
+    # keep only points that are still an isolated round skyrmion at the end of the run (stability.py), so the
+    # skyrmion fits are never applied to stripe/labyrinth states
+    stab = root / f"stability{sfx}" / "stability_summary.csv"
+    if stab.exists():
+        verdict = {(float(r["B_ref_T"]), float(r["K_ref_eV"])): r["verdict"] for r in csv.DictReader(open(stab))}
+        dropped = [dict(B_ref_T=p.B, K_ref_eV=p.K, verdict=verdict.get((p.B, p.K), "missing")) for p in pts
+                   if verdict.get((p.B, p.K)) != "stable"]
+        pts = [p for p in pts if verdict.get((p.B, p.K)) == "stable"]
+        wcsv(out / "excluded_points_not_stable.csv", dropped)
+        print(f"{len(pts)} stable points analysed, {len(dropped)} excluded (see excluded_points_not_stable.csv)")
     Bs = sorted({p.B for p in pts})
     Bm = {p.B: p.pt["B"] * 1e3 for p in pts}
     lab = lambda B: f"B = {Bm[B]:.2f} mT (ref {B} T)"
@@ -116,7 +126,8 @@ def main():
              ("Zeeman", "Zeeman_Energy_eV", "FM_Zeeman_eV"), ("Anisotropy", "Anisotropy_Energy_eV", "FM_Anisotropy_eV")]
     for e in erows:
         for t, k, kf in terms:
-            e[f"Delta_E_{t}_vs_K0_meV"] = 1e3 * (e[k] - k0[e["B_ref_T"]][k])
+            e[f"Delta_E_{t}_vs_K0_meV"] = (1e3 * (e[k] - k0[e["B_ref_T"]][k]) if e["B_ref_T"] in k0
+                                           else np.nan)   # no stable K = 0 skyrmion at this field
             e[f"E_{t}_sky_minus_FM_meV"] = 1e3 * (e[k] - e[kf])
         rr = res.get(f"{e['B_ref_T']}|{e['K_ref_eV']}")
         e["R_over_Delta"] = float(rr["R_nm"]) / float(rr["Delta_nm"]) if rr else np.nan
