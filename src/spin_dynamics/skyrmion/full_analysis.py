@@ -17,7 +17,10 @@ E_Z = -2 sp muB B sum m_z (muB = 5.78901e-5 eV/T, the LAMMPS value), E_K = -K su
 checked against f_f1. Delta_E_X follows the reference: E_X(K) - E_X(K = 0) of the skyrmion state at the
 same B; E_X(sky) - E_X(FM) is written as well.
 
-Usage: python -I full_analysis.py <material> [scan_dir]   (scan_400k -> analysis_400k/, scan_results_400k.csv)
+Usage: python -I full_analysis.py <material> [scan_dir] [override=<scan_dir> ...]
+  (scan_400k -> analysis_400k/, scan_results_400k.csv)
+  override=<scan_dir>: stability verdicts of points continued in that scan (continue_scan.py) replace the
+  base ones, e.g. override=scan_800k_boundary drops points that stripped out in the longer run
 """
 import csv
 import json
@@ -75,7 +78,9 @@ class Point:
 
 def main():
     name = sys.argv[1]
-    scan_dir = sys.argv[2] if len(sys.argv) > 2 else "scan"
+    pos = [a for a in sys.argv[2:] if not a.startswith("override=")]
+    over = [a.split("=", 1)[1] for a in sys.argv[2:] if a.startswith("override=")]
+    scan_dir = pos[0] if pos else "scan"
     sfx = "" if scan_dir == "scan" else "_" + scan_dir.removeprefix("scan_")
     root = HERE / "runs" / name
     meta = json.loads((root / "model.json").read_text())
@@ -96,6 +101,9 @@ def main():
     stab = root / f"stability{sfx}" / "stability_summary.csv"
     if stab.exists():
         verdict = {(float(r["B_ref_T"]), float(r["K_ref_eV"])): r["verdict"] for r in csv.DictReader(open(stab))}
+        for o in over:
+            os_ = root / ("stability_" + o.removeprefix("scan_")) / "stability_summary.csv"
+            verdict |= {(float(r["B_ref_T"]), float(r["K_ref_eV"])): r["verdict"] for r in csv.DictReader(open(os_))}
         dropped = [dict(B_ref_T=p.B, K_ref_eV=p.K, verdict=verdict.get((p.B, p.K), "missing")) for p in pts
                    if verdict.get((p.B, p.K)) != "stable"]
         pts = [p for p in pts if verdict.get((p.B, p.K)) == "stable"]

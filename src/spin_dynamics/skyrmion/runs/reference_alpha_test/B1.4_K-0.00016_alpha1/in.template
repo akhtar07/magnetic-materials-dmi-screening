@@ -1,0 +1,56 @@
+units metal
+atom_style spin
+boundary p p f
+atom_modify map array
+
+# Read directly from your binary restart file (replace with your actual filename and path)
+read_restart skyrmion_step_400000.restart
+
+# ---------- Interactions ----------
+variable dc equal 8.5 #LJ cutoff angstrom
+variable ep equal 0.44 #LJ epsilon eV
+variable sg equal 2.4 #LJ sigma angstrom
+variable rc equal 3.7 #Exchange cutoff angstrom
+variable alp equal 0.03862814 #eV
+variable gam equal 0.26627693 #adim
+variable del equal 1.70359890 #angstrom
+variable mc equal 3.0 #DMI cutoff angstrom
+
+pair_style hybrid/overlay lj/cut ${dc} spin/exchange ${rc} spin/dmi ${mc}
+pair_coeff 1 1 lj/cut ${ep} ${sg}
+pair_coeff 1 1 spin/exchange exchange ${rc} ${alp} ${gam} ${del}
+pair_coeff 1 1 spin/dmi dmi ${mc} 0.0035 0.0 0.0 1.0
+
+# ---------- Computes & Variables ----------
+compute m_global all spin
+compute outsp all property/atom spx spy spz sp
+
+variable snx atom c_outsp[1]/c_outsp[4]
+variable sny atom c_outsp[2]/c_outsp[4]
+variable snz atom c_outsp[3]/c_outsp[4]
+
+variable M_x equal c_m_global[1]
+variable M_y equal c_m_global[2]
+variable M_z equal c_m_global[3]
+variable M_norm equal c_m_global[4]
+
+compute eLJ all pair lj/cut
+compute eEX all pair spin/exchange
+compute eDMI all pair spin/dmi
+
+# ---------- Outputs ----------
+dump d1 all custom 2000 traj.dump.gz id x y c_outsp[1] c_outsp[2] c_outsp[3]
+dump_modify d1 sort id format float %.5f
+
+thermo 500
+variable PE equal pe
+fix favg all ave/time 10 5 50 v_PE file energy_avg.dat format "%20.10f"
+thermo_style custom step pe f_favg c_eLJ c_eEX c_eDMI v_M_x v_M_y v_M_z v_M_norm
+
+# ---------- Spin Dynamics (Update Anisotropy value here) ----------
+fix f1 all precession/spin zeeman 1.4 0.0 0.0 1.0 anisotropy -0.00016 0.0 0.0 1.0
+fix f2 all langevin/spin 0.00001 1.0 123456
+fix f3 all nve/spin lattice frozen
+
+timestep 0.0005
+run RUNSTEPS
