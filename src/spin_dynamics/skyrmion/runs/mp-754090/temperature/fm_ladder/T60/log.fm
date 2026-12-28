@@ -1,0 +1,147 @@
+LAMMPS (10 Dec 2025 - Development - patch_10Dec2025-120-ga51f9ba0e7)
+OMP_NUM_THREADS environment is not set. Defaulting to 1 thread.
+  using 1 OpenMP thread(s) per MPI task
+units metal
+atom_style spin
+boundary p p f
+atom_modify map array
+read_data ../../../fm.data
+Reading data file ...
+  orthogonal box = (0 0 0) to (1841.67 1839.2821 20)
+  4 by 2 by 1 MPI processor grid
+  reading atoms ...
+  148626 atoms
+  read_data CPU = 0.939 seconds
+pair_style hybrid/overlay lj/cut 7.007710 spin/exchange 7.007710 spin/dmi 7.007710
+pair_coeff * * lj/cut 0.0 1.0
+pair_coeff * * spin/exchange exchange 7.007710 0.00189202569392 0 5.2733445388
+pair_coeff * * spin/dmi dmi 7.007710 0.000155 0.0 0.0 1.0
+compute eEX all pair spin/exchange
+compute eDMI all pair spin/dmi
+compute sz all property/atom spz
+compute msz all reduce ave c_sz
+variable Mz equal c_msz
+fix f1 all precession/spin zeeman 0.015605478734789398 0.0 0.0 1.0 anisotropy 2.539715166642196e-06 0.0 0.0 1.0
+fix_modify f1 energy yes
+timestep 0.0394
+fix f2 all langevin/spin 60 1.0 1007
+fix f3 all nve/spin lattice frozen
+thermo 500
+thermo_style custom step pe c_eEX c_eDMI f_f1 v_Mz
+thermo_modify format float %.12f
+run 20000
+
+CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE
+
+Your simulation uses code contributions which should be cited:
+
+- fix nve/spin command: https://doi.org/10.1016/j.jcp.2018.06.042
+
+@article{tranchida2018massively,
+title={Massively Parallel Symplectic Algorithm for Coupled Magnetic Spin    Dynamics and Molecular Dynamics},
+author={Tranchida, J and Plimpton, S J and Thibaudeau, P and Thompson, A P},
+journal={Journal of Computational Physics},
+volume={372},
+pages={406--425},
+year={2018},
+publisher={Elsevier}
+doi={10.1016/j.jcp.2018.06.042}
+}
+
+CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE
+
+Generated 0 of 0 mixed pair_coeff terms from geometric mixing rule
+Neighbor list info ...
+  update: every = 1 steps, delay = 0 steps, check = yes
+  max neighbors/atom: 2000, page size: 100000
+  master list distance cutoff = 9.00771
+  ghost atom cutoff = 9.00771
+  binsize = 4.503855, bins = 409 409 5
+  3 neighbor lists, perpetual/occasional/extra = 3 0 0
+  (1) pair lj/cut, perpetual, half/full from (2)
+      attributes: half, newton on
+      pair build: halffull/newton
+      stencil: none
+      bin: none
+  (2) pair spin/exchange, perpetual
+      attributes: full, newton on
+      pair build: full/bin/atomonly
+      stencil: full/bin/3d
+      bin: standard
+  (3) pair spin/dmi, perpetual, copy from (2)
+      attributes: full, newton on
+      pair build: copy
+      stencil: none
+      bin: none
+Per MPI rank memory allocation (min/avg/max) = 13.84 | 13.84 | 13.84 Mbytes
+   Step         PotEng         c_eEX          c_eDMI          f_f1           v_Mz     
+         0  -1241.032741516578 -1239.540840003563 0.000000000000 -1.491901513015 1.000000000000
+       500  -323.941250461375 -323.173100133110 -0.638542906875 -0.129607421391 0.003644656922
+      1000  -325.619302391083 -324.872119958403 -0.619080405150 -0.128102027530 0.001890761083
+      1500  -323.583543550938 -322.814154582772 -0.641050354794 -0.128338613371 0.002386283022
+      2000  -325.281882918640 -324.555060973779 -0.603118525801 -0.123703419060 -0.002012061483
+      2500  -327.393817198314 -326.631453370799 -0.631540518936 -0.130823308580 0.004818577871
+      3000  -325.961189138593 -325.136373696565 -0.697809532556 -0.127005909473 0.001087828189
+      3500  -326.360545553005 -325.525977918923 -0.705084350929 -0.129483283153 0.003423389562
+      4000  -324.705245084673 -323.975825915642 -0.604717167268 -0.124702001763 -0.000977215629
+      4500  -328.528862636699 -327.729357596007 -0.666886379677 -0.132618661015 0.006087861108
+      5000  -328.627522686154 -327.846270079685 -0.658864043573 -0.122388562897 -0.003092092697
+      5500  -323.666097904164 -322.936033186853 -0.601703084780 -0.128361632531 0.001828990867
+      6000  -328.161152268605 -327.431003410938 -0.596375930297 -0.133772927370 0.006912360284
+      6500  -326.742305521086 -326.007847654063 -0.603299508422 -0.131158358600 0.005195907544
+      7000  -323.010230972720 -322.072765575299 -0.807115335428 -0.130350061992 0.003753638158
+      7500  -324.292350702392 -323.507943809181 -0.650174513730 -0.134232379482 0.007153926095
+      8000  -327.979075601375 -327.094928939388 -0.749915786171 -0.134230875816 0.007196648618
+      8500  -327.157024335002 -326.453729680596 -0.577218006887 -0.126076647519 -0.000129905418
+      9000  -325.696707418248 -324.823299025676 -0.739759743969 -0.133648648603 0.006760340469
+      9500  -326.683070150988 -325.973029944268 -0.577999414801 -0.132040791919 0.005789917663
+     10000  -326.547005997734 -325.802800488569 -0.615537893968 -0.128667615198 0.002722104262
+     10500  -326.087812321658 -325.179506008197 -0.785682772090 -0.122623541370 -0.003098829093
+     11000  -327.015359606903 -326.281644439129 -0.604202186058 -0.129512981716 0.002994532187
+     11500  -324.755588791486 -324.010403607132 -0.619873891381 -0.125311292974 -0.000369052785
+     12000  -327.498590451096 -326.658554548998 -0.709881083607 -0.130154818491 0.003693701630
+     12500  -323.729166734222 -322.995168449416 -0.600077785848 -0.133920498958 0.007429516336
+     13000  -327.325417501921 -326.430432506588 -0.761513025048 -0.133471970286 0.006439348646
+     13500  -326.966109936659 -326.103093300636 -0.735819836386 -0.127196799636 0.001336062798
+     14000  -327.256904206728 -326.517185427999 -0.611557639805 -0.128161138924 0.002050501316
+     14500  -326.802860938000 -325.927382356067 -0.747164065098 -0.128314516835 0.002455098804
+     15000  -325.093979823131 -324.216667995991 -0.752999812046 -0.124312015094 -0.001283078260
+     15500  -325.703998829384 -324.917460974653 -0.656908825788 -0.129629028943 0.003346551355
+     16000  -326.498379357330 -325.742210068129 -0.625100913770 -0.131068375432 0.004669241860
+     16500  -329.652742611723 -328.837652538345 -0.684006818408 -0.131083254971 0.005137264888
+     17000  -325.443059585921 -324.662865053894 -0.657542054215 -0.122652477812 -0.002606463771
+     17500  -325.847467561713 -324.985559968548 -0.732460603137 -0.129446990028 0.003410926152
+     18000  -328.565981202200 -327.736116295957 -0.698439300416 -0.131425605827 0.004857818205
+     18500  -328.355074930542 -327.515382934787 -0.709430600207 -0.130261395548 0.003941480761
+     19000  -325.856038057795 -325.037547772608 -0.690589079335 -0.127901205852 0.001612317916
+     19500  -327.077678553543 -326.242909415463 -0.703340774553 -0.131428363527 0.005244456467
+     20000  -328.120399613572 -327.314696897768 -0.674333358583 -0.131369357221 0.004925153521
+Loop time of 2988.83 on 8 procs for 20000 steps with 148626 atoms
+
+Performance: 22.779 ns/day, 1.054 hours/ns, 6.692 timesteps/s, 994.544 katom-step/s
+99.0% CPU use with 8 MPI tasks x 1 OpenMP threads
+
+MPI task timing breakdown:
+Section |  min time  |  avg time  |  max time  |%varavg| %total
+---------------------------------------------------------------
+Pair    | 395.88     | 402.03     | 409.72     |  23.9 | 13.45
+Neigh   | 0          | 0          | 0          |   0.0 |  0.00
+Comm    | 160.65     | 168.44     | 174.02     |  37.1 |  5.64
+Output  | 0.064771   | 0.06669    | 0.068672   |   0.5 |  0.00
+Modify  | 2347.9     | 2352.4     | 2355.7     |   5.2 | 78.71
+Other   |            | 65.91      |            |       |  2.21
+
+Nlocal:        18578.2 ave       18720 max       18437 min
+Histogram: 2 0 0 2 0 0 2 0 0 2
+Nghost:        1243.75 ave        1385 max        1102 min
+Histogram: 2 0 0 2 0 0 2 0 0 2
+Neighs:         111470 ave      112320 max      110622 min
+Histogram: 2 0 0 2 0 0 2 0 0 2
+FullNghs:       222939 ave      224640 max      221244 min
+Histogram: 2 0 0 2 0 0 2 0 0 2
+
+Total # of neighbors = 1783512
+Ave neighs/atom = 12
+Neighbor list builds = 0
+Dangerous builds = 0
+Total wall time: 0:49:49

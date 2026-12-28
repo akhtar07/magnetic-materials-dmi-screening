@@ -1,0 +1,6 @@
+{
+ "T_K": 2.0,
+ "seed": 20008,
+ "source": "/data/faiz/MagneticMaterialsAI/src/spin_dynamics/skyrmion/runs/mp-754090/scan_400k/B1.7_K+0.00050",
+ "nsteps": 400000
+}
