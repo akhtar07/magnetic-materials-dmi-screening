@@ -1,0 +1,55 @@
+{
+ "point": "mp-754090 B_ref 1.7 T, K_ref +5e-4 eV (real B 15.6 mT, K 6.35 ueV)",
+ "mechanism": "chimera-type unwinding: Q -1 -> 0 through a single-triangle singularity on the skyrmion wall (r ~ 11 nm) while the core is still ~1400-1600 reversed sites; the trivial bubble then shrinks downhill to FM",
+ "method": "neb/spin, 24 images; path24: 20k path + 20k climbing (discrete_factor 10); climb50: 20k climbing restart from path24 replicas (discrete_factor 50)",
+ "climbing_not_converged": "limit cycle: the climbing image creeps up to the saddle and falls off when the singular spin flips (discrete_factor 10 -> 50 did not help). Envelope = max EBF over ALL climbing rows (every 500 steps) with max replica torque below a cut (15 l: < 1, quiet rows 0.17-0.56; 20 l: < 0.05, quiet rows 0.002-0.013). Excluded: 15 l spikes 55.9-57.6 meV at torque 24-37; 20 l 51.39 meV at torque 0.23 / atom torque 3.0.",
+ "box15l": {
+  "N": 21060,
+  "dE_sky_fm_meV": 16.169,
+  "climb50_last_row_meV": 49.1,
+  "low_torque_envelope_meV": 49.75,
+  "climb50_last_half_mean_meV": 47.98,
+  "torque_cut": 1.0
+ },
+ "box20l": {
+  "N": 37232,
+  "dE_sky_fm_meV": 15.974,
+  "climb50_last_row_meV": 49.35,
+  "low_torque_envelope_meV": 50.86,
+  "climb50_last_half_mean_meV": 47.28,
+  "torque_cut": 0.05,
+  "note": "path24 climbing quiet rows 49.0-50.9, climb50 quiet rows 49.3-50.1"
+ },
+ "barrier_meV": "47-51 (climbing image not converged): quiet-row envelope 49.8 (15 l) / 50.9 (20 l); climb50 tail means 47.3-48.0",
+ "barrier_K": "545-592",
+ "caveats": [
+  "T=0 barrier; upper bound at finite T (Mz 0.84 at 10 K)",
+  "only this path; no separate radial-collapse saddle computed",
+  "Arrhenius only meaningful for T <= 15-20 K (film disorders 20-40 K)",
+  "f0 assumed, not computed"
+ ],
+ "saddle_reversed_sites": {
+  "box15l": 1421,
+  "box20l": 1604,
+  "note": "soft core-size direction at the saddle"
+ },
+ "arrhenius_tau_s": {
+  "range": "[dE=47 meV, f0=1e12 Hz] .. [dE=51 meV, f0=1e9 Hz]",
+  "2K": [
+   2.7e+106,
+   3.3e+119
+  ],
+  "5K": [
+   2.4e+35,
+   2.5e+42
+  ],
+  "10K": [
+   490000000000.0,
+   5e+16
+  ],
+  "15K": [
+   6200.0,
+   140000000.0
+  ]
+ }
+}

@@ -1,0 +1,120 @@
+LAMMPS (10 Dec 2025 - Development - patch_10Dec2025-120-ga51f9ba0e7)
+OMP_NUM_THREADS environment is not set. Defaulting to 1 thread.
+  using 1 OpenMP thread(s) per MPI task
+# mp-754090: relax an isolated skyrmion at B = 0.015605479 T, K = 6.3492879e-06 eV
+# (reference point B = 1.7 T, K = 0.0005 eV; h = 0.28918, kappa = 0.24490)
+units metal
+atom_style spin
+boundary p p f
+atom_modify map array
+timestep 0.001
+read_data ../fm.data
+Reading data file ...
+  orthogonal box = (0 0 0) to (918.27 924.08375 20)
+  4 by 4 by 1 MPI processor grid
+  reading atoms ...
+  37232 atoms
+  read_data CPU = 0.195 seconds
+pair_style hybrid/overlay lj/cut 7.007710 spin/exchange 7.007710 spin/dmi 7.007710
+pair_coeff * * lj/cut 0.0 1.0
+pair_coeff * * spin/exchange exchange 7.007710 0.00189202569392 0 5.2733445388
+pair_coeff * * spin/dmi dmi 7.007710 0.000155 0.0 0.0 1.0
+compute eEX all pair spin/exchange
+compute eDMI all pair spin/dmi
+compute outsp all property/atom spx spy spz sp
+compute sz all property/atom spz
+compute msz all reduce ave c_sz
+variable Mz equal c_msz
+fix f1 all precession/spin zeeman 0.01560547873 0.0 0.0 1.0 anisotropy 6.349287917e-06 0.0 0.0 1.0
+fix_modify f1 energy yes
+thermo 1000
+thermo_style custom step pe c_eEX c_eDMI f_f1 v_Mz
+thermo_modify format float %.12f
+min_style spin/lbfgs
+min_modify line spin_cubic discrete_factor 10.0
+minimize 0.0 1e-09 200000 200000
+
+CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE
+
+Your simulation uses code contributions which should be cited:
+
+- min_style spin/lbfgs command: https://doi.org/10.48550/arXiv.1904.02669
+
+@article{ivanov2019fast,
+title={Fast and Robust Algorithm for the Minimisation of the Energy of
+    Spin Systems},
+author={Ivanov, A. V and Uzdin, V. M. and J{'o}nsson, H.},
+journal={arXiv preprint arXiv:1904.02669},
+year={2019}
+}
+
+CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE
+
+WARNING: Line search incompatible with gneb (src/SPIN/min_spin_lbfgs.cpp:107)
+WARNING: Using spin pair style without nve/spin or neb/spin (src/SPIN/pair_spin.cpp:83)
+WARNING: Using spin pair style without nve/spin or neb/spin (src/SPIN/pair_spin.cpp:83)
+Generated 0 of 0 mixed pair_coeff terms from geometric mixing rule
+Neighbor list info ...
+  update: every = 1 steps, delay = 0 steps, check = yes
+  max neighbors/atom: 2000, page size: 100000
+  master list distance cutoff = 9.00771
+  ghost atom cutoff = 9.00771
+  binsize = 4.503855, bins = 204 206 5
+  3 neighbor lists, perpetual/occasional/extra = 3 0 0
+  (1) pair lj/cut, perpetual, half/full from (2)
+      attributes: half, newton on
+      pair build: halffull/newton
+      stencil: none
+      bin: none
+  (2) pair spin/exchange, perpetual
+      attributes: full, newton on
+      pair build: full/bin/atomonly
+      stencil: full/bin/3d
+      bin: standard
+  (3) pair spin/dmi, perpetual, copy from (2)
+      attributes: full, newton on
+      pair build: copy
+      stencil: none
+      bin: none
+Per MPI rank memory allocation (min/avg/max) = 5.996 | 6 | 6.007 Mbytes
+   Step         PotEng         c_eEX          c_eDMI          f_f1           v_Mz     
+         0  -311.030451257527 -310.514880000906 0.000000000000 -0.515571256622 1.000000000000
+         1  -311.030451257527 -310.514880000906 -0.000000000000 -0.515571256622 1.000000000000
+Loop time of 0.00733991 on 16 procs for 1 steps with 37232 atoms
+
+51.8% CPU use with 16 MPI tasks x 1 OpenMP threads
+
+Minimization stats:
+  Stopping criterion = force tolerance
+  Energy initial, next-to-last, final = 
+     -311.030451257527  -311.030451257527  -311.030451257527
+  Force two-norm initial, final = 0 0
+  Force max component initial, final = 0 0
+  Final line search alpha, max atom move = 0 0
+  Iterations, force evaluations = 1 1
+
+MPI task timing breakdown:
+Section |  min time  |  avg time  |  max time  |%varavg| %total
+---------------------------------------------------------------
+Pair    | 0.0041344  | 0.0050049  | 0.0062574  |   1.2 | 68.19
+Neigh   | 0          | 0          | 0          |   0.0 |  0.00
+Comm    | 0.00021209 | 0.0013523  | 0.0023226  |   2.4 | 18.42
+Output  | 0          | 0          | 0          |   0.0 |  0.00
+Modify  | 0.00010332 | 0.00012404 | 0.00015143 |   0.0 |  1.69
+Other   |            | 0.0008587  |            |       | 11.70
+
+Nlocal:           2327 ave        2385 max        2269 min
+Histogram: 2 0 2 4 0 0 4 2 0 2
+Nghost:          437.5 ave         496 max         379 min
+Histogram: 2 0 2 4 0 0 4 2 0 2
+Neighs:          13962 ave       14310 max       13614 min
+Histogram: 2 0 2 4 0 0 4 2 0 2
+FullNghs:        27924 ave       28620 max       27228 min
+Histogram: 2 0 2 4 0 0 4 2 0 2
+
+Total # of neighbors = 446784
+Ave neighs/atom = 12
+Neighbor list builds = 0
+Dangerous builds = 0
+write_dump all custom fm.dump id type x y z c_outsp[1] c_outsp[2] c_outsp[3] c_outsp[4] modify format float %.10f
+Total wall time: 0:00:00
